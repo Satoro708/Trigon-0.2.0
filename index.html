@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Trigon — Cadastro & Login (Offline)</title>
+<style>
+  /* style.css embutido - visual escuro moderno */
+  :root {
+    --bg1: #0f1724;
+    --bg2: #1f2a44;
+    --accent: #00A8E8;
+    --accent-dark: #007EA7;
+    --card: rgba(255,255,255,0.04);
+    --text: #e6eef8;
+    --muted: #9fb7d1;
+    --err: #ff6b6b;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;
+    min-height:100vh;
+    font-family:Inter, Poppins, Arial, sans-serif;
+    background:linear-gradient(135deg,var(--bg1),var(--bg2));
+    color:var(--text);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:24px;
+  }
+  .wrap{
+    width:100%;
+    max-width:960px;
+    display:grid;
+    grid-template-columns: 1fr 420px;
+    gap:28px;
+    align-items:start;
+  }
+  .hero{
+    background:transparent;
+    padding:34px;
+    border-radius:14px;
+    color:var(--text);
+  }
+  .card{
+    background:var(--card);
+    padding:28px;
+    border-radius:12px;
+    box-shadow:0 8px 30px rgba(2,6,23,0.6);
+  }
+  h1{margin:0 0 8px;font-size:28px}
+  h2{margin:0 0 10px;font-size:18px}
+  p{color:var(--muted);margin:6px 0 16px}
+  label{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}
+  input[type="text"], input[type="email"], input[type="password"]{
+    width:100%; padding:12px 14px; border-radius:10px; border:none;
+    background:rgba(255,255,255,0.03); color:var(--text); outline:none; margin-bottom:12px;
+  }
+  .row{display:flex; gap:10px}
+  button{
+    width:100%; padding:12px; border-radius:10px; border:none; cursor:pointer;
+    background:linear-gradient(90deg,var(--accent),var(--accent-dark)); color:#fff; font-weight:600;
+  }
+  .link{color:var(--accent); cursor:pointer; text-decoration:none}
+  .muted{color:var(--muted); font-size:13px}
+  .small{font-size:13px;color:var(--muted); margin-top:10px}
+  .error{background:rgba(255,0,0,0.06); color:var(--err); padding:8px; border-radius:8px; margin-bottom:12px}
+  .success{background:rgba(0,255,0,0.04); color:#9ff1c1; padding:8px; border-radius:8px; margin-bottom:12px}
+  .hidden{display:none}
+  .nav { display:flex; gap:8px; margin-bottom:12px; }
+  .nav button{width:auto;padding:8px 12px;font-size:14px}
+  .meter { height:8px; border-radius:6px; background:rgba(255,255,255,0.04); overflow:hidden;margin-bottom:12px }
+  .meter > i { display:block; height:100%; background:linear-gradient(90deg,#ff7a18,#ffd200); width:0% }
+  .badge { display:inline-block;background:rgba(255,255,255,0.03);padding:6px 10px;border-radius:999px;color:var(--muted);font-size:13px }
+  /* responsive */
+  @media (max-width:880px){
+    .wrap{grid-template-columns:1fr; padding:0}
+  }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <!-- Left: apresentação / painel protegido -->
+    <div class="hero card" id="mainHero">
+      <h1>Trigon</h1>
+      <p>Executor demo — sistema offline de cadastro e login. Tudo salvo localmente no seu navegador.</p>
+
+      <div id="welcomeView">
+        <h2>Bem-vindo(a) 👋</h2>
+        <p class="muted">Crie uma conta ou entre para liberar a página de download.</p>
+        <div class="row" style="margin-top:8px">
+          <button id="openLogin">Entrar</button>
+          <button id="openRegister" style="background:transparent;border:1px solid rgba(255,255,255,0.06);width:auto;color:var(--text)">Cadastrar</button>
+        </div>
+      </div>
+
+      <!-- View quando logado -->
+      <div id="protectedView" class="hidden">
+        <h2>Área Protegida</h2>
+        <p class="muted">Você está logado como <span id="userNameBadge" class="badge"></span></p>
+        <h3 style="margin-top:14px">Download Trigon Executor</h3>
+        <p class="muted">A very powerful executor</p>
+        <div style="margin-top:12px">
+          <button id="downloadBtn">Baixar Trigon Executor</button>
+        </div>
+        <div class="small" style="margin-top:14px">
+          <a id="logout" class="link">Sair</a>
+        </div>
+      </div>
+
+      <!-- Mensagens -->
+      <div id="msg" style="margin-top:12px"></div>
+    </div>
+
+    <!-- Right: formulários -->
+    <div class="card" id="formsCard">
+      <div class="nav">
+        <button id="tabLogin">Login</button>
+        <button id="tabRegister">Cadastro</button>
+      </div>
+
+      <!-- Login form -->
+      <div id="loginForm">
+        <h2>Login</h2>
+        <div id="loginError" class="error hidden"></div>
+        <label for="loginEmail">E-mail</label>
+        <input id="loginEmail" type="email" placeholder="seu@exemplo.com" />
+        <label for="loginPass">Senha</label>
+        <input id="loginPass" type="password" placeholder="Senha" />
+        <button id="btnLogin">Entrar</button>
+        <p class="small">Não tem conta? <a class="link" id="goToRegister">Cadastre-se</a></p>
+      </div>
+
+      <!-- Register form -->
+      <div id="registerForm" class="hidden">
+        <h2>Cadastrar</h2>
+        <div id="registerError" class="error hidden"></div>
+        <label for="regName">Usuário</label>
+        <input id="regName" type="text" placeholder="Nome de usuário" />
+        <label for="regEmail">E-mail</label>
+        <input id="regEmail" type="email" placeholder="seu@exemplo.com" />
+        <label for="regPass">Senha</label>
+        <input id="regPass" type="password" placeholder="Senha forte" />
+        <div class="meter" title="Força da senha"><i id="passMeter"></i></div>
+        <label for="regPass2">Confirmar Senha</label>
+        <input id="regPass2" type="password" placeholder="Repita a senha" />
+        <button id="btnRegister">Criar conta</button>
+        <p class="small">Já tem conta? <a class="link" id="goToLogin">Entrar</a></p>
+      </div>
+
+      <div style="margin-top:14px" class="muted">
+        <strong>Offline:</strong> todos os dados ficam no seu navegador (localStorage). Para usar em outro PC, exporte/importe dados.
+      </div>
+    </div>
+  </div>
+
+<script>
+/*
+  Trigon offline — JavaScript:
+  - armazena usuários em localStorage ["trigon_users"] = [{nome,email,hash}]
+  - faz hash SHA-256 das senhas via SubtleCrypto antes de salvar/validar
+  - bloqueio simples: 5 tentativas por sessão (sessionStorage)
+  - download gera um arquivo placeholder .zip para simular o download
+*/
+
+/* === Helpers Crypto SHA-256 === */
+async function sha256Hex(text) {
+  const enc = new TextEncoder();
+  const data = enc.encode(text);
+  const hashBuffer = await crypto.subtle.digest('SHA-256', data);
+  const hashArray = Array.from(new Uint8Array(hashBuffer));
+  return hashArray.map(b => b.toString(16).padStart(2,'0')).join('');
+}
+
+/* === Storage helpers === */
+function getUsers(){
+  try {
+    return JSON.parse(localStorage.getItem('trigon_users') || '[]');
+  } catch(e){ return [];}
+}
+function saveUsers(arr){ localStorage.setItem('trigon_users', JSON.stringify(arr)); }
+function setLogged(name){ localStorage.setItem('trigon_logged', name); }
+function getLogged(){ return localStorage.getItem('trigon_logged'); }
+function clearLogged(){ localStorage.removeItem('trigon_logged'); }
+
+/* === UI refs === */
+const loginForm = document.getElementById('loginForm');
+const registerForm = document.getElementById('registerForm');
+const tabLogin = document.getElementById('tabLogin');
+const tabRegister = document.getElementById('tabRegister');
+const goToRegister = document.getElementById('goToRegister');
+const goToLogin = document.getElementById('goToLogin');
+const openLogin = document.getElementById('openLogin');
+const openRegister = document.getElementById('openRegister');
+
+const loginEmail = document.getElementById('loginEmail');
+const loginPass = document.getElementById('loginPass');
+const btnLogin = document.getElementById('btnLogin');
+const loginError = document.getElementById('loginError');
+
+const regName = document.getElementById('regName');
+const regEmail = document.getElementById('regEmail');
+const regPass = document.getElementById('regPass');
+const regPass2 = document.getElementById('regPass2');
+const btnRegister = document.getElementById('btnRegister');
+const registerError = document.getElementById('registerError');
+const passMeter = document.getElementById('passMeter');
+
+const protectedView = document.getElementById('protectedView');
+const welcomeView = document.getElementById('welcomeView');
+const userNameBadge = document.getElementById('userNameBadge');
+const msg = document.getElementById('msg');
+const downloadBtn = document.getElementById('downloadBtn');
+const logout = document.getElementById('logout');
+
+const formsCard = document.getElementById('formsCard');
+
+/* === Simple UI tabbing === */
+function showLogin(){ loginForm.classList.remove('hidden'); registerForm.classList.add('hidden'); }
+function showRegister(){ registerForm.classList.remove('hidden'); loginForm.classList.add('hidden'); }
+tabLogin.onclick = showLogin;
+tabRegister.onclick = showRegister;
+goToRegister.onclick = (e)=>{ e.preventDefault(); showRegister(); }
+goToLogin.onclick = (e)=>{ e.preventDefault(); showLogin(); }
+openLogin.onclick = ()=>{ showLogin(); window.scrollTo({top:0,behavior:'smooth'}); }
+openRegister.onclick = ()=>{ showRegister(); window.scrollTo({top:0,behavior:'smooth'}); }
+
+/* === Password strength meter (very simple) === */
+regPass.addEventListener('input', ()=> {
+  const s = scorePassword(regPass.value);
+  passMeter.style.width = Math.min(100, s*20) + '%';
+  passMeter.style.background = s <= 1 ? 'linear-gradient(90deg,#ff4d4d,#ffb86b)' :
+                                   s<=3 ? 'linear-gradient(90deg,#ffb86b,#ffd200)' :
+                                   'linear-gradient(90deg,#7af78a,#00e0a8)';
+});
+function scorePassword(p){
+  let score=0;
+  if (!p) return 0;
+  if (p.length >= 8) score++;
+  if (/[A-Z]/.test(p) && /[a-z]/.test(p)) score++;
+  if (/\d/.test(p)) score++;
+  if (/[^A-Za-z0-9]/.test(p)) score++;
+  return score;
+}
+
+/* === Registration === */
+btnRegister.addEventListener('click', async (e)=>{
+  e.preventDefault();
+  registerError.classList.add('hidden'); registerError.textContent='';
+  const nome = (regName.value || '').trim();
+  const email = (regEmail.value || '').trim().toLowerCase();
+  const pass = regPass.value || '';
+  const pass2 = regPass2.value || '';
+
+  if (!nome || !email || !pass || !pass2){ showRegisterError('Preencha todos os campos.'); return; }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ showRegisterError('E-mail inválido.'); return; }
+  if (pass !== pass2){ showRegisterError('As senhas não coincidem.'); return; }
+  if (scorePassword(pass) < 2){ showRegisterError('Senha fraca — use pelo menos 8 caracteres, números e letras.'); return; }
+
+  const users = getUsers();
+  if (users.find(u => u.email === email)){ showRegisterError('E-mail já cadastrado. Faça login.'); return; }
+
+  const hash = await sha256Hex(pass);
+  users.push({nome: sanitize(nome), email, hash});
+  saveUsers(users);
+
+  showMsg('Conta criada com sucesso! Você já pode entrar.', 'success');
+  // limpar campos
+  regName.value = regEmail.value = regPass.value = regPass2.value = '';
+  passMeter.style.width = '0%';
+  showLogin();
+});
+
+function showRegisterError(t){
+  registerError.textContent = t;
+  registerError.classList.remove('hidden');
+}
+
+/* === Login (com bloqueio por sessão) === */
+btnLogin.addEventListener('click', async (e)=>{
+  e.preventDefault();
+  loginError.classList.add('hidden'); loginError.textContent='';
+  const email = (loginEmail.value || '').trim().toLowerCase();
+  const pass = loginPass.value || '';
+  if (!email || !pass){ showLoginError('Preencha e-mail e senha.'); return; }
+
+  // bloqueio simples por sessãoStorage
+  const keyAttempts = 'attempts_'+email;
+  const attempts = Number(sessionStorage.getItem(keyAttempts) || '0');
+  if (attempts >= 5){ showLoginError('Muitas tentativas. Aguarde e tente mais tarde.'); return; }
+
+  const users = getUsers();
+  const user = users.find(u => u.email === email);
+  if (!user){ sessionStorage.setItem(keyAttempts, attempts+1); showLoginError('E-mail não encontrado.'); return; }
+
+  const hash = await sha256Hex(pass);
+  if (hash === user.hash){
+    // sucesso
+    setLogged(user.nome);
+    sessionStorage.removeItem(keyAttempts);
+    renderProtected();
+    showMsg('Login realizado com sucesso.', 'success');
+    // limpar form
+    loginEmail.value = loginPass.value = '';
+  } else {
+    sessionStorage.setItem(keyAttempts, attempts+1);
+    showLoginError('Senha incorreta.');
+  }
+});
+function showLoginError(t){
+  loginError.textContent = t;
+  loginError.classList.remove('hidden');
+}
+
+/* === Protected view render === */
+function renderProtected(){
+  const name = getLogged();
+  if (name){
+    protectedView.classList.remove('hidden');
+    welcomeView.classList.add('hidden');
+    userNameBadge.textContent = name;
+    // scroll to top of hero for clarity
+    document.getElementById('mainHero').scrollIntoView({behavior:'smooth'});
+    // hide forms card to focus
+    formsCard.classList.add('hidden');
+  } else {
+    protectedView.classList.add('hidden');
+    welcomeView.classList.remove('hidden');
+    formsCard.classList.remove('hidden');
+  }
+}
+
+/* === Logout === */
+logout.addEventListener('click', (e)=>{
+  e.preventDefault();
+  clearLogged();
+  renderProtected();
+  showMsg('Deslogado com sucesso.', '');
+});
+
+/* === Message helper === */
+function showMsg(text, type=''){
+  msg.innerHTML = text ? `<div class="${type==='success' ? 'success' : (type==='error' ? 'error' : '')}">${escapeHtml(text)}</div>` : '';
+  if (text) setTimeout(()=> msg.innerHTML='', 5000);
+}
+
+/* === Simple sanitize/escape === */
+function sanitize(s){ return s.replace(/[<>]/g,''); }
+function escapeHtml(s){ return String(s).replace(/[&<>"']/g, function(m){ return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[m]; }); }
+
+/* === Download button (download real file) === */
+downloadBtn.addEventListener('click', (e)=>{
+  e.preventDefault();
+  const a = document.createElement('a');
+  a.href = 'https://cdn.discordapp.com/attachments/1423625761448792225/1435238301194784858/trigon-evo-0.2.0.rar?ex=690b3d54&is=6909ebd4&hm=5a6001cd797eb212e2ed88d5cb91626c14631552e3490ecc406a6b9e8d857b43&'; // substitua pelo link do seu arquivo
+  a.download = 'trigon-evo-0.2.0.rar'; // nome que aparecerá para o usuário
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  showMsg('Download iniciado.', 'success');
+});
+
+
+/* === On load: check session === */
+document.addEventListener('DOMContentLoaded', ()=>{
+  renderProtected();
+});
+
+/* Optional: quick helper to export/import users (not shown) */
+/* End of script */
+</script>
+</body>
+</html>
